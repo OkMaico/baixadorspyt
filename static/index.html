@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Downloader Pro - YouTube & Spotify</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: float 15s infinite linear;
+        }
+
+        @keyframes float {
+            from {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            to {
+                transform: translateY(-100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            position: relative;
+            z-index: 10;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .title {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            font-weight: bold;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.02);
+            }
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .platform-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .platform-btn {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid transparent;
+            background: #f5f5f5;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+
+        .platform-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .platform-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .platform-btn.youtube.active {
+            background: linear-gradient(135deg, #FF0000 0%, #CC0000 100%);
+        }
+
+        .platform-btn.spotify.active {
+            background: linear-gradient(135deg, #1DB954 0%, #1AA34A 100%);
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .url-input {
+            width: 100%;
+            padding: 18px 50px 18px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .url-input:not(:placeholder-shown) + .clear-btn {
+            opacity: 1;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .option-card {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .option-card:hover {
+            border-color: #667eea;
+            background: white;
+        }
+
+        .option-label {
+            display: block;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .option-select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+        }
+
+        .option-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .download-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .download-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .download-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .download-btn.loading {
+            animation: shimmer 1.5s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0%, 100% {
+                opacity: 0.7;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .progress-container {
+            margin-top: 25px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .progress-container.show {
+            opacity: 1;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.3s ease;
+            animation: progressPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes progressPulse {
+            0%, 100% {
+                opacity: 0.8;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .status-message {
+            text-align: center;
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .success-message {
+            color: #1DB954;
+            font-weight: 500;
+        }
+
+        .error-message {
+            color: #FF0000;
+            font-weight: 500;
+        }
+
+        .credits {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        .credits a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .credits a:hover {
+            text-decoration: underline;
+        }
+
+        .command-display {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            position: relative;
+            display: none;
+        }
+
+        .command-display.show {
+            display: block;
+        }
+
+        .copy-command {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+
+        .copy-command:hover {
+            background: #764ba2;
+        }
+
+        /* Responsive design */
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+            
+            .title {
+                font-size: 2em;
+            }
+            
+            .options {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🎵 Music Downloader Pro</h1>
+            <p class="subtitle">Baixe músicas do YouTube e Spotify com facilidade</p>
+        </div>
+
+        <div class="platform-selector">
+            <button class="platform-btn youtube active" onclick="selectPlatform('youtube')">
+                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                </svg>
+                YouTube
+            </button>
+            <button class="platform-btn spotify" onclick="selectPlatform('spotify')">
+                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+                </svg>
+                Spotify
+            </button>
+        </div>
+
+        <div class="input-group">
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    class="url-input" 
+                    id="urlInput" 
+                    placeholder="Cole o link do YouTube aqui..."
+                >
+                <button class="clear-btn" onclick="clearInput()">✕</button>
+            </div>
+        </div>
+
+        <div class="options">
+            <div class="option-card">
+                <label class="option-label">Formato</label>
+                <select class="option-select" id="formatSelect">
+                    <option value="mp3">MP3 (Áudio)</option>
+                    <option value="mp4">MP4 (Vídeo)</option>
+                    <option value="best">Melhor Qualidade</option>
+                </select>
+            </div>
+            <div class="option-card">
+                <label class="option-label">Qualidade</label>
+                <select class="option-select" id="qualitySelect">
+                    <option value="320">320 kbps</option>
+                    <option value="256">256 kbps</option>
+                    <option value="192">192 kbps</option>
+                    <option value="128">128 kbps</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="download-btn" id="downloadBtn" onclick="startDownload()">
+            <span id="btnText">🚀 Baixar Agora</span>
+        </button>
+
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="status-message" id="statusMessage">Preparando download...</div>
+        </div>
+
+        <div class="command-display" id="commandDisplay">
+            <button class="copy-command" onclick="copyCommand()">Copiar</button>
+            <code id="commandText"></code>
+        </div>
+
+        <div class="credits">
+            Desenvolvido com ❤️ por <a href="#">Michael</a><br>
+            Powered by yt-dlp & spotdl
+        </div>
+    </div>
+
+    <script>
+        let currentPlatform = 'youtube';
+        let isDownloading = false;
+
+        // Create floating particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Initialize particles on load
+        createParticles();
+
+        function selectPlatform(platform) {
+            currentPlatform = platform;
+            const buttons = document.querySelectorAll('.platform-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            const selectedBtn = document.querySelector(`.platform-btn.${platform}`);
+            selectedBtn.classList.add('active');
+            
+            const urlInput = document.getElementById('urlInput');
+            const formatSelect = document.getElementById('formatSelect');
+            
+            if (platform === 'youtube') {
+                urlInput.placeholder = 'Cole o link do YouTube aqui...';
+                formatSelect.innerHTML = `
+                    <option value="mp3">MP3 (Áudio)</option>
+                    <option value="mp4">MP4 (Vídeo)</option>
+                    <option value="best">Melhor Qualidade</option>
+                `;
+            } else {
+                urlInput.placeholder = 'Cole o link do Spotify aqui...';
+                formatSelect.innerHTML = `
+                    <option value="mp3">MP3 (Áudio)</option>
+                    <option value="flac">FLAC (Sem Perdas)</option>
+                    <option value="ogg">OGG Vorbis</option>
+                `;
+            }
+        }
+
+        function clearInput() {
+            document.getElementById('urlInput').value = '';
+            hideProgress();
+        }
+
+        function validateUrl(url) {
+            if (!url) return false;
+            
+            if (currentPlatform === 'youtube') {
+                return url.includes('youtube.com') || url.includes('youtu.be');
+            } else {
+                // Aceita qualquer link do Spotify (track, album, playlist, artist)
+                return url.includes('spotify.com') && 
+                       (url.includes('/track/') || url.includes('/album/') || 
+                        url.includes('/playlist/') || url.includes('/artist/'));
+            }
+        }
+
+        function startDownload() {
+            if (isDownloading) return;
+            
+            const url = document.getElementById('urlInput').value.trim();
+            
+            if (!validateUrl(url)) {
+                showError('Por favor, insira um link válido do ' + (currentPlatform === 'youtube' ? 'YouTube' : 'Spotify'));
+                return;
+            }
+            
+            isDownloading = true;
+            const btn = document.getElementById('downloadBtn');
+            const btnText = document.getElementById('btnText');
+            
+            btn.classList.add('loading');
+            btn.disabled = true;
+            btnText.textContent = '⏳ Processando...';
+            
+            showProgress();
+            
+            // Faz a requisição real ao backend
+            const format = document.getElementById('formatSelect').value;
+            const quality = document.getElementById('qualitySelect').value;
+            
+            fetch('http://localhost:5000/api/download', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    url: url,
+                    platform: currentPlatform,
+                    format: format,
+                    quality: quality
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.download_id) {
+                    // Monitora o progresso
+                    monitorDownload(data.download_id);
+                    generateCommand(url);
+                } else {
+                    throw new Error(data.error || 'Erro ao iniciar download');
+                }
+            })
+            .catch(error => {
+                showError('Erro: ' + error.message);
+                btn.classList.remove('loading');
+                btn.disabled = false;
+                btnText.textContent = '🚀 Baixar Agora';
+                isDownloading = false;
+            });
+        }
+
+        function showProgress() {
+            const progressContainer = document.getElementById('progressContainer');
+            progressContainer.classList.add('show');
+            
+            const statusMessage = document.getElementById('statusMessage');
+            statusMessage.textContent = 'Conectando ao servidor...';
+            statusMessage.className = 'status-message';
+        }
+
+        function hideProgress() {
+            const progressContainer = document.getElementById('progressContainer');
+            progressContainer.classList.remove('show');
+            
+            const progressFill = document.getElementById('progressFill');
+            progressFill.style.width = '0%';
+            
+            const commandDisplay = document.getElementById('commandDisplay');
+            commandDisplay.classList.remove('show');
+        }
+
+        function monitorDownload(downloadId) {
+            const progressFill = document.getElementById('progressFill');
+            const statusMessage = document.getElementById('statusMessage');
+            
+            const checkStatus = setInterval(() => {
+                fetch(`http://localhost:5000/api/status/${downloadId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        // Atualiza progresso
+                        if (data.progress) {
+                            progressFill.style.width = data.progress + '%';
+                        }
+                        
+                        // Atualiza mensagem
+                        if (data.message) {
+                            statusMessage.textContent = data.message;
+                        }
+                        
+                        // Verifica se concluído
+                        if (data.status === 'completed') {
+                            clearInterval(checkStatus);
+                            completeDownload(downloadId);
+                        } else if (data.status === 'error') {
+                            clearInterval(checkStatus);
+                            showError(data.message || 'Erro no download');
+                            resetButton();
+                        }
+                    })
+                    .catch(error => {
+                        clearInterval(checkStatus);
+                        showError('Erro ao verificar status');
+                        resetButton();
+                    });
+            }, 1000); // Verifica a cada segundo
+        }
+        
+        function resetButton() {
+            const btn = document.getElementById('downloadBtn');
+            const btnText = document.getElementById('btnText');
+            btn.classList.remove('loading');
+            btn.disabled = false;
+            btnText.textContent = '🚀 Baixar Agora';
+            isDownloading = false;
+        }
+
+        function completeDownload(downloadId) {
+            const btn = document.getElementById('downloadBtn');
+            const btnText = document.getElementById('btnText');
+            const statusMessage = document.getElementById('statusMessage');
+            
+            btn.classList.remove('loading');
+            btnText.textContent = '✅ Download Concluído!';
+            
+            statusMessage.textContent = 'Arquivo baixado com sucesso!';
+            statusMessage.className = 'status-message success-message';
+            
+            // Se tiver downloadId, baixa o arquivo
+            if (downloadId) {
+                setTimeout(() => {
+                    window.open(`http://localhost:5000/api/download-file/${downloadId}`, '_blank');
+                }, 500);
+            }
+            
+            setTimeout(() => {
+                btn.disabled = false;
+                btnText.textContent = '🚀 Baixar Outro';
+                isDownloading = false;
+            }, 2000);
+        }
+
+        function showError(message) {
+            const statusMessage = document.getElementById('statusMessage');
+            const progressContainer = document.getElementById('progressContainer');
+            
+            progressContainer.classList.add('show');
+            statusMessage.textContent = message;
+            statusMessage.className = 'status-message error-message';
+            
+            setTimeout(() => {
+                hideProgress();
+            }, 3000);
+        }
+
+        function generateCommand(url) {
+            const format = document.getElementById('formatSelect').value;
+            const quality = document.getElementById('qualitySelect').value;
+            const commandDisplay = document.getElementById('commandDisplay');
+            const commandText = document.getElementById('commandText');
+            
+            let command = '';
+            
+            if (currentPlatform === 'youtube') {
+                if (format === 'mp3') {
+                    command = `yt-dlp -x --audio-format mp3 --audio-quality ${quality}k "${url}"`;
+                } else if (format === 'mp4') {
+                    command = `yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best" "${url}"`;
+                } else {
+                    command = `yt-dlp -f best "${url}"`;
+                }
+            } else {
+                command = `spotdl "${url}" --format ${format} --bitrate ${quality}k`;
+            }
+            
+            commandText.textContent = command;
+            setTimeout(() => {
+                commandDisplay.classList.add('show');
+            }, 1000);
+        }
+
+        function copyCommand() {
+            const commandText = document.getElementById('commandText').textContent;
+            navigator.clipboard.writeText(commandText).then(() => {
+                const copyBtn = document.querySelector('.copy-command');
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '✓ Copiado!';
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        // Add enter key support
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !isDownloading) {
+                startDownload();
+            }
+        });
+
+        // Check backend status on load
+        window.addEventListener('load', () => {
+            fetch('http://localhost:5000/api/check-tools')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('🔧 Ferramentas disponíveis:', data);
+                    if (!data.ytdlp?.installed || !data.spotdl?.installed) {
+                        console.warn('⚠️ Algumas ferramentas não estão instaladas');
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Backend não está rodando. Execute: python app.py');
+                });
+        });
+    </script>
+</body>
+</html>

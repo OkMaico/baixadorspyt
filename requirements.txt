@@ -1,0 +1,14 @@
+# Dependências do Music Downloader
+# Por Michael
+
+# Framework Web
+flask==3.0.0
+flask-cors==4.0.0
+
+# Downloaders - Versões mais recentes disponíveis
+yt-dlp  # Instala a versão mais recente
+spotdl  # Instala a versão mais recente
+
+# Dependências auxiliares
+requests==2.31.0
+python-dotenv==1.0.0
